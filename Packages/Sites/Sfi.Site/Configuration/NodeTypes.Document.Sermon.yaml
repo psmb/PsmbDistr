@@ -41,6 +41,19 @@
         inline:
           editorOptions:
             placeholder: "Подзаголовок проповеди"
+    videoUrl:
+      type: string
+      search:
+        indexing: '${value ? value : null}'
+      validation:
+        'Sfi.Site/Validation/SermonVideoUrl': {}
+      ui:
+        label: Видео
+        help:
+          message: В VK Видео нажмите «Поделиться», скопируйте код для вставки и вставьте его в это поле. Ссылка извлечётся автоматически.
+        inspector:
+          group: sermon
+          editor: Sfi.Site/Inspector/SermonVideoUrl
     author:
       type: reference
       ui:

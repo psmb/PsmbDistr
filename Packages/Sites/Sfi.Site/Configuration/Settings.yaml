@@ -172,6 +172,10 @@ Neos:
             baseUri: "https://psmb-neos-resources.hb.bizmrg.com/target/psmb/"
   Neos:
     Ui:
+      resources:
+        javascript:
+          'Sfi.Site:SermonVideoUrl':
+            resource: 'resource://Sfi.Site/Public/JavaScript/SermonVideoUrl.js'
       frontendConfiguration:
         defaultInlineEditor: "ckeditor5"
         "Psmb.CreateNodeButton":

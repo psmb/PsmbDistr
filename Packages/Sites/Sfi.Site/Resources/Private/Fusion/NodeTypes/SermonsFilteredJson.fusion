@@ -13,11 +13,13 @@ root.@cache.entryIdentifier.theme = ${request.arguments.theme}
 root.@cache.entryIdentifier.listSermons = ${request.arguments.listSermons}
 root.@cache.entryIdentifier.limit = ${request.arguments.limit}
 root.@cache.entryIdentifier.offset = ${request.arguments.offset}
+root.@cache.entryIdentifier.withVideo = ${request.arguments.withVideo == "1"}
 
 prototype(Sfi.Site:SermonsFilteredJson) < prototype(Neos.Fusion:RawCollection) {
   collection = ${Search.query(node).nodeType("Sfi.Site:Sermon")}
   collection.@process.filterByAuthor = ${request.arguments.author ? value.exactMatch('author', request.arguments.author) : value}
   collection.@process.filterByTheme = ${request.arguments.theme ? value.exactMatch('themes', request.arguments.theme) : value}
+  collection.@process.filterByVideo = ${request.arguments.withVideo == "1" ? value.queryFilter('exists', {field: 'videoUrl'}) : value}
   collection.@process.exec = ${value.from(request.arguments.offset || 0).limit(request.arguments.limit || 1000).execute().toArray()}
   itemName = 'node'
   itemRenderer = Sfi.Site:SermonJsonLight
@@ -31,6 +33,7 @@ prototype(Sfi.Site:SermonsFilteredJson) < prototype(Neos.Fusion:RawCollection) {
       theme = ${request.arguments.theme}
       limit = ${request.arguments.limit}
       offset = ${request.arguments.offset}
+      withVideo = ${request.arguments.withVideo == "1"}
     }
     entryTags {
       1 = ${Neos.Caching.nodeTypeTag('Sfi.Site:Sermon')}
@@ -45,6 +48,7 @@ prototype(Sfi.Site:SermonJsonLight) < prototype(Neos.Fusion:RawArray) {
   teaser = ${q(node).property('teaser')}
   authorName = ${node.properties.author.properties.title}
   authorId = ${node.properties.author.identifier}
+  videoUrl = ${node.properties.videoUrl || null}
   magicDate = ${node.properties.magicDate}
   verse = ${node.properties.verse}
 }
