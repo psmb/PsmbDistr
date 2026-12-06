@@ -9,7 +9,10 @@ RUN chown -R 80:80 /composer/ && \
     chown -R 80:80 /data/www-provisioned && \
     /bin/bash -c "source /init-php-conf.sh"
 RUN chgrp www-data /var/tmp/nginx && \
-    chmod g+x /var/tmp/nginx
+    chmod g+x /var/tmp/nginx && \
+    install -d -o www-data -g www-data -m 0700 /var/tmp/nginx/psmb-calendar
+COPY server/nginx/cache/psmb-calendar-http.conf /etc/nginx/nginx.d/psmb-calendar.conf
+COPY server/nginx/cache/psmb-calendar-site.conf /etc/nginx/conf.d/psmb-calendar.conf
 USER 80
 COPY --chown=80:80 composer.json /data/www-provisioned/composer.json
 COPY --chown=80:80 composer.lock /data/www-provisioned/composer.lock
