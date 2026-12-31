@@ -16,6 +16,7 @@ prototype(Sfi.Site:AnnouncementsList) < prototype(T:Array) {
 	}
 	@cache {
 		mode = 'cached'
+		maximumLifetime = 3600
 		entryTags {
 			1 = ${Neos.Caching.nodeTypeTag('Sfi.Site:News')}
 		}

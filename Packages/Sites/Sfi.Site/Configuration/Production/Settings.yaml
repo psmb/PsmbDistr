@@ -1,4 +1,11 @@
 Neos:
+  ContentRepository:
+    Search:
+      elasticSearch:
+        log:
+          backendOptions:
+            fileBackend:
+              severityThreshold: '%LOG_WARNING%'
   GoogleAnalytics:
     authentication:
       applicationName: 'Neos GA'

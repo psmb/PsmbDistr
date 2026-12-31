@@ -20,6 +20,7 @@ prototype(Sfi.Site:CalendarJson) < prototype(Neos.Fusion:RawArray) {
 
   @cache {
     mode = 'cached'
+    maximumLifetime = 86400
     entryIdentifier {
       calendarDate = ${request.arguments.calendarDate}
       verses = ${request.arguments.verses}

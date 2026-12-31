@@ -10,7 +10,8 @@ RUN chown -R 80:80 /composer/ && \
     /bin/bash -c "source /init-php-conf.sh"
 RUN chgrp www-data /var/tmp/nginx && \
     chmod g+x /var/tmp/nginx && \
-    install -d -o www-data -g www-data -m 0700 /var/tmp/nginx/psmb-calendar
+    install -d -o www-data -g www-data -m 0700 /var/tmp/nginx/psmb-calendar /var/tmp/nginx/psmb-html
+COPY server/nginx/crawler-http.conf /etc/nginx/nginx.d/crawler.conf
 COPY server/nginx/cache/psmb-calendar-http.conf /etc/nginx/nginx.d/psmb-calendar.conf
 COPY server/nginx/cache/psmb-calendar-site.conf /etc/nginx/conf.d/psmb-calendar.conf
 COPY server/php-fpm/psmb-calendar.conf /usr/local/etc/php-fpm.d/psmb-calendar.conf

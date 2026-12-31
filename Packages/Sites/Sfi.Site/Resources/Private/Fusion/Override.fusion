@@ -2,6 +2,9 @@ prototype(Psmb.NodeTypes:Text) {
 	attributes.class = 'Text rte-text'
   content.@process.replaceTags = Psmb.Term:ReplaceTerms
 }
+prototype(Psmb.Term:ReplaceTerms) {
+	@class = 'Sfi\\Site\\Fusion\\ReplaceTermsImplementation'
+}
 prototype(Psmb.NodeTypes:Headline) {
 	attributes.class = 'Headline rte-text'
 }

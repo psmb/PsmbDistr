@@ -5,8 +5,6 @@ prototype(Sfi.Site:CollectionArticles) < prototype(T:Array) {
 	title = ${'<h3 class="gamma">' + collection.properties.title + '</h3>'}
 	list = T:Collection {
 		@process.tmpl = ${'<ul class="themes__articles">' + value + '</ul>'}
-		@context.query = Sfi.Site:StreamQuery
-		aggregations = Sfi.Site:StreamAggregations
 		collection = ${Search.query(site).nodeType('Sfi.Site:News').exactMatch('collections', collection.identifier).sortDesc('date').execute()}
 		itemName = 'node'
 		itemRenderer = Sfi.Site:NewsCollectionShort

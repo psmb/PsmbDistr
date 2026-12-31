@@ -2,118 +2,106 @@
 
 namespace Sfi\Site\Aspects;
 
+use Doctrine\Common\Persistence\ObjectManager;
+use Neos\ContentRepository\Domain\Model\NodeInterface;
+use Neos\ContentRepository\Utility;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Aop\JoinPointInterface;
-use Neos\Flow\Log\SystemLoggerInterface;
-use Neos\Neos\Domain\Service\NodeSearchServiceInterface;
-use Neos\ContentRepository\Domain\Model\NodeInterface;
-use Neos\ContentRepository\Domain\Service\NodeTypeManager;
+use Neos\Neos\Domain\Service\ContentContext;
 
 /**
+ * Direct SQL routing shortcut for public live requests so cold misses on large flat folders
+ * (/a, /sv, /s, /blogs, /themes, /tags, etc.) do not hydrate thousands of siblings.
+ *
  * @Flow\Aspect
  * @Flow\Scope("singleton")
  */
 class RoutingAspect
 {
+    /**
+     * @Flow\Inject
+     * @var ObjectManager
+     */
+    protected $entityManager;
 
-	/**
-	 * @Flow\Inject
-	 * @var \Flowpack\ElasticSearch\ContentRepositoryAdaptor\ElasticSearchClient
-	 */
-	protected $elasticSearchClient;
+    /**
+     * @param JoinPointInterface $joinPoint
+     * @Flow\Around("method(Neos\Neos\Routing\FrontendNodeRoutePartHandler->getRelativeNodePathByUriPathSegmentProperties())")
+     * @return string|boolean
+     */
+    public function speedupRouting(JoinPointInterface $joinPoint)
+    {
+        /** @var NodeInterface $siteNode */
+        $siteNode = $joinPoint->getMethodArgument('siteNode');
+        $relativeRequestPath = (string)$joinPoint->getMethodArgument('relativeRequestPath');
 
-	/**
-	 * @Flow\Inject
-	 * @var NodeTypeManager
-	 */
-	protected $nodeTypeManager;
+        if ($relativeRequestPath === '') {
+            return $joinPoint->getAdviceChain()->proceed($joinPoint);
+        }
 
-	/**
-	 * @Flow\Inject
-	 * @var NodeSearchServiceInterface
-	 */
-	protected $nodeSearchService;
+        $context = $siteNode->getContext();
+        if (
+            !$context instanceof ContentContext
+            || $context->getWorkspaceName() !== 'live'
+            || $context->isInBackend()
+            || $context->isInvisibleContentShown()
+            || $context->isRemovedContentShown()
+            || $context->isInaccessibleContentShown()
+        ) {
+            return $joinPoint->getAdviceChain()->proceed($joinPoint);
+        }
 
+        $dimensions = $context->getDimensions();
+        foreach ($dimensions as $values) {
+            if (!is_array($values) || count($values) !== 1) {
+                return $joinPoint->getAdviceChain()->proceed($joinPoint);
+            }
+        }
 
-	/**
-	 * @Flow\Inject
-	 * @var SystemLoggerInterface
-	 */
-	protected $systemLogger;
+        $dimensionsHash = Utility::sortDimensionValueArrayAndReturnDimensionsHash($dimensions);
+        $connection = $this->entityManager->getConnection();
+        $sitePath = $siteNode->getPath();
+        $currentPath = $sitePath;
+        $relativeSegments = [];
 
-	/**
-	 * Get the ElasticSearch request
-	 * @var string
-	 * @return array
-	 */
-	protected function getRequest($pathSegment)
-	{
-		return array(
-			'query' => array(
-				'bool' => array(
-					'must' => array(
-						array(
-							'term' => array('uriPathSegment' => $pathSegment)
-						),
-						array(
-							'term' => array('__parentPath' => "/sites/site/a")
-						)
-					)
-				)
-			),
-			'fields' => array('__path')
-		);
-	}
+        try {
+            $statement = $connection->prepare(
+                "SELECT path FROM neos_contentrepository_domain_model_nodedata
+                 WHERE parentpathhash = ? AND workspace = 'live' AND dimensionshash = ? AND removed = 0 AND hidden = 0
+                   AND JSON_UNQUOTE(JSON_EXTRACT(properties, '$.uriPathSegment')) = ?
+                 LIMIT 2"
+            );
 
-	/**
-	 * Hardcoded performace optimization for /a/*.html links
-	 * TODO: remove when https://github.com/neos/neos-development-collection/pull/672 is firstUriPartExploded
-	 *
-	 * @param \Neos\Flow\Aop\JoinPointInterface $joinPoint
-	 * @Flow\Around("method(Neos\Neos\Routing\FrontendNodeRoutePartHandler->getRelativeNodePathByUriPathSegmentProperties())")
-	 * @return void
-	 */
-	public function speedupRouting(JoinPointInterface $joinPoint)
-	{
-		$relativeRequestPath = $joinPoint->getMethodArgument('relativeRequestPath');
+            foreach (explode('/', $relativeRequestPath) as $segment) {
+                if ($segment === '') {
+                    return false;
+                }
+                $statement->execute([md5($currentPath), $dimensionsHash, $segment]);
+                $rows = $statement->fetchAll(\PDO::FETCH_COLUMN);
+                if (count($rows) === 0) {
+                    return false;
+                }
+                if (count($rows) > 1) {
+                    // Ambiguous segment: delegate to standard Neos traversal.
+                    return $joinPoint->getAdviceChain()->proceed($joinPoint);
+                }
+                $matchedPath = $rows[0];
+                if (dirname($matchedPath) !== $currentPath) {
+                    return $joinPoint->getAdviceChain()->proceed($joinPoint);
+                }
+                $currentPath = $matchedPath;
+                $relativeSegments[] = basename($matchedPath);
+            }
 
-		// If within /a/path
-		if (substr($relativeRequestPath, 0, strlen('a/')) === 'a/') {
-			$pathSegments = explode('/', $relativeRequestPath);
-			$pathSegment = end($pathSegments);
-
-			$response = $this->elasticSearchClient->getIndex()->request('GET', '/_search', array(), json_encode($this->getRequest($pathSegment)));
-			$result = $response->getTreatedContent();
-			if (array_key_exists('hits', $result) && is_array($result['hits']) && $result['hits']['total'] > 0) {
-				$this->systemLogger->log('Routing AOP: ES route', LOG_DEBUG);
-				$hit = reset($result['hits']['hits']);
-				return reset($hit['fields']['__path']);
-			} else {
-				// Fallback to the search service, if not results from ES. Needed, because the newly created node may not yet be in the index
-				/** @var NodeInterface $siteNode */
-				$siteNode = $joinPoint->getMethodArgument('siteNode');
-				$documentNodeType = $this->nodeTypeManager->getNodeType('Neos.Neos:Document');
-				$context = $siteNode->getContext();
-
-				$baseNode = $siteNode->getNode('a');
-				$nodes = $this->nodeSearchService->findByProperties(['uriPathSegment' => $pathSegment], [$documentNodeType], $context, $baseNode);
-				$filteredNodes = array_filter($nodes, function ($currentNode) use ($baseNode) {
-					// Only consider direct children
-					return $currentNode->getParent()->getIdentifier() === $baseNode->getIdentifier();
-				});
-				if ($filteredNodes) {
-					$node = reset($filteredNodes);
-					$nodeName = $node->getName();
-				} else {
-					return false;
-					$this->systemLogger->log('Routing AOP: Search service, no route', LOG_DEBUG);
-				}
-				$this->systemLogger->log('Routing AOP: Search service, resolved', LOG_DEBUG);
-				return 'a/' . $nodeName;
-			}
-		} else {
-			$this->systemLogger->log('Routing AOP: usual link', LOG_DEBUG);
-			return $joinPoint->getAdviceChain()->proceed($joinPoint);
-		}
-	}
+            $relativePath = implode('/', $relativeSegments);
+            // Validate visibility, node type, and access control through Neos itself.
+            $node = $siteNode->getNode($relativePath);
+            if (!$node instanceof NodeInterface || !$node->getNodeType()->isOfType('Neos.Neos:Document')) {
+                return false;
+            }
+            return $relativePath;
+        } catch (\Throwable $e) {
+            return $joinPoint->getAdviceChain()->proceed($joinPoint);
+        }
+    }
 }

@@ -24,18 +24,25 @@ prototype(Sfi.Site:Stream) < prototype(T:Template) {
 	filterBar = Sfi.Site:StreamFilterBar {
 		@if.barNotHidden = ${hideBar ? false : true}
 	}
-	content = Sfi.Site:StreamContent {
-		autoloadLink = T:Tag {
-			attributes.class = 'js-stream__autoload'
-			attributes.style = 'display: none'
-			attributes.data-url = NodeUri {
-				node = ${node}
+	content = T:Case {
+		ajaxOnly {
+			condition = ${ajaxOnly}
+			renderer = T:Tag {
+				attributes.class = 'js-stream__autoload'
+				attributes.style = 'display: none'
+				attributes.data-url = NodeUri {
+					node = ${node}
+				}
 			}
 		}
-		@process.ajaxOnly = ${ajaxOnly ? this.autoloadLink : value}
-
+		default {
+			condition = ${true}
+			renderer = Sfi.Site:StreamContent
+		}
 	}
-	nextLink = Sfi.Site:StreamNextLink
+	nextLink = Sfi.Site:StreamNextLink {
+		@if.notAjaxOnly = ${!ajaxOnly}
+	}
 }
 
 root.stream {
@@ -50,12 +57,30 @@ root.stream {
 	}
 }
 
-prototype(Neos.Fusion:GlobalCacheIdentifiers) {
-	pagination = ${request.arguments.currentPage}
-	ajax = ${request.arguments.ajax}
-	collection = ${request.arguments.collection}
-	place = ${request.arguments.place}
-	media = ${request.arguments.media}
-	type = ${request.arguments.type}
-	dateTill = ${request.arguments.dateTill}
+# Scope stream query arguments to root and Page caches only (not GlobalCacheIdentifiers, which polluted every Nav/Footer/Card segment).
+root.@cache {
+	entryIdentifier {
+		pagination = ${request.arguments.currentPage}
+		ajax = ${request.arguments.ajax}
+		collection = ${request.arguments.collection}
+		place = ${request.arguments.place}
+		media = ${request.arguments.media}
+		type = ${request.arguments.type}
+		dateTill = ${request.arguments.dateTill}
+	}
+	# Bound unbounded request-argument variants while keeping canonical pages cached until invalidated.
+	maximumLifetime = ${(request.arguments.currentPage || request.arguments.collection || request.arguments.place || request.arguments.media || request.arguments.type || request.arguments.dateTill || request.arguments.id || request.arguments.ancientLink) ? 3600 : ((request.arguments.calendarDate || request.arguments.listSermons) ? 86400 : null)}
+}
+
+prototype(Neos.Neos:Page).@cache {
+	entryIdentifier {
+		pagination = ${request.arguments.currentPage}
+		ajax = ${request.arguments.ajax}
+		collection = ${request.arguments.collection}
+		place = ${request.arguments.place}
+		media = ${request.arguments.media}
+		type = ${request.arguments.type}
+		dateTill = ${request.arguments.dateTill}
+	}
+	maximumLifetime = ${(request.arguments.currentPage || request.arguments.collection || request.arguments.place || request.arguments.media || request.arguments.type || request.arguments.dateTill) ? 3600 : null}
 }
