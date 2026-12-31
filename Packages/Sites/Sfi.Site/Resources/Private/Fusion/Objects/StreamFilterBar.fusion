@@ -31,6 +31,7 @@ prototype(Sfi.Site:StreamFilterBar) < prototype(T:Case) {
 				itemRenderer = T:Tag {
 					@if.notEmpty = ${bucket.doc_count > 0}
 					tagName = 'a'
+					attributes.rel = 'nofollow'
 					attributes.href = NodeUri {
 						node = ${documentNode}
 						additionalParams {
@@ -61,6 +62,7 @@ prototype(Sfi.Site:StreamFilterBar) < prototype(T:Case) {
 				itemRenderer = T:Tag {
 					@context.node = ${q(site).find('#' + bucket.key).get(0)}
 					tagName = 'a'
+					attributes.rel = 'nofollow'
 					attributes.href = NodeUri {
 						node = ${documentNode}
 						additionalParams {
@@ -127,6 +129,23 @@ prototype(Sfi.Site:StreamFilterBar) < prototype(T:Case) {
 						attributes.data-label-short.@process.count = ${value + ' (' + bucket.value.doc_count + ')'}
 						attributes.label = ${this.data-label-short}
 					}
+				}
+			}
+			@cache {
+				mode = 'cached'
+				maximumLifetime = ${(request.arguments.media || request.arguments.place || request.arguments.collection || request.arguments.dateTill) ? 3600 : null}
+				entryIdentifier {
+					node = ${documentNode}
+					showPlaces = ${showPlaces ? '1' : '0'}
+					media = ${request.arguments.media}
+					place = ${request.arguments.place}
+					collection = ${request.arguments.collection}
+					dateTill = ${request.arguments.dateTill}
+					inBackend = ${node.context.inBackend ? '1' : '0'}
+				}
+				entryTags {
+					1 = ${Neos.Caching.nodeTypeTag('Sfi.Site:News')}
+					2 = ${Neos.Caching.nodeTypeTag('Sfi.Site:Tag')}
 				}
 			}
 		}

@@ -3,11 +3,10 @@ root.redirect {
 	condition = ${q(documentNode).property('uriPathSegment') == 'redirect' && node.context.workspaceName == 'live'}
 	@context.originalIdentifier = ${request.arguments.ancientLink ? Site.resolveAncientUrl(request.arguments.ancientLink) : request.arguments.id}
 	renderer = Neos.Fusion:Http.Message {
-		# @context.targetNode = ${q(Search.query(site).nodeType('Sfi.Site:News').exactMatch('originalIdentifier', originalIdentifier).execute()).get(0)}
-		@context.targetNode = ${q(site).find('[instanceof Sfi.Site:News]').filter('[originalIdentifier = "' + originalIdentifier + '"]').get(0)}
+		@context.targetNode = ${Site.findNewsByOriginalIdentifier(site, originalIdentifier)}
 		httpResponseHead {
 			statusCode = 301
-			headers.Location = Neos.Neos:NodeUri{
+			headers.Location = Neos.Neos:NodeUri {
 				@process.tmpl = ${'https://psmb.ru' + value}
 				node = ${targetNode}
 			}
@@ -17,6 +16,7 @@ root.redirect {
 		errorMessage.@if.nodeIsNotFound = ${targetNode && originalIdentifier ? false : true}
 		@cache {
 			mode = 'cached'
+			maximumLifetime = ${targetNode ? 86400 : 3600}
 			entryIdentifier {
 				1 = ${request.arguments.id}
 				2 = ${request.arguments.ancientLink}
@@ -28,5 +28,5 @@ root.redirect {
 	}
 }
 
-root.@cache.entryIdentifier.id = ${request.arguments.id}
-root.@cache.entryIdentifier.ancientLink = ${request.arguments.ancientLink}
+root.@cache.entryIdentifier.id = ${q(documentNode).property('uriPathSegment') == 'redirect' ? request.arguments.id : null}
+root.@cache.entryIdentifier.ancientLink = ${q(documentNode).property('uriPathSegment') == 'redirect' ? request.arguments.ancientLink : null}

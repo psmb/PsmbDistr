@@ -1,15 +1,19 @@
 Neos_Fusion_Content:
-  backend: Sandstorm\OptimizedRedisCacheBackend\OptimizedRedisCacheBackend
+  backend: Sfi\Site\Cache\ExpiringRedisCacheBackend
   backendOptions:
     hostname: redis
+    # Keep rendered content until invalidated by tag; volatile/parameterized entries set maximumLifetime.
+    defaultLifetime: 0
 Flow_Mvc_Routing_Resolve:
-  backend: Sandstorm\OptimizedRedisCacheBackend\OptimizedRedisCacheBackend
+  backend: Sfi\Site\Cache\ExpiringRedisCacheBackend
   backendOptions:
     hostname: redis
+    defaultLifetime: 0
 Flow_Mvc_Routing_Route:
-  backend: Sandstorm\OptimizedRedisCacheBackend\OptimizedRedisCacheBackend
+  backend: Sfi\Site\Cache\ExpiringRedisCacheBackend
   backendOptions:
     hostname: redis
+    defaultLifetime: 0
 
 Flow_Session_MetaData:
   backend: Sandstorm\OptimizedRedisCacheBackend\OptimizedRedisCacheBackend

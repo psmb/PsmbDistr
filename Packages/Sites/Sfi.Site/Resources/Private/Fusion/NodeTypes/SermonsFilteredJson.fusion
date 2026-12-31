@@ -28,6 +28,7 @@ prototype(Sfi.Site:SermonsFilteredJson) < prototype(Neos.Fusion:RawCollection) {
 
   @cache {
     mode = 'cached'
+    maximumLifetime = 86400
     entryIdentifier {
       author = ${request.arguments.author}
       theme = ${request.arguments.theme}

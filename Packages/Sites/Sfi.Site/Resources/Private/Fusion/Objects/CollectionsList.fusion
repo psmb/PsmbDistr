@@ -18,6 +18,7 @@ prototype(Sfi.Site:CollectionsList) < prototype(T:Array) {
 		itemRenderer = T:Tag {
 			@process.tmpl = ${'<li class="interesting-themes__item js-interesting-themes__item ' + (node.properties.pinned && 'js-interesting-themes__item--pinned') + '">' + value + '</li>'}
 			tagName = 'a'
+			attributes.rel = 'nofollow'
 			attributes.class = ${(request.arguments.collection == node.identifier && 'active ') + 'js-filter-bar__item'}
 			attributes.href = NodeUri {
 				node = ${site}
@@ -31,8 +32,14 @@ prototype(Sfi.Site:CollectionsList) < prototype(T:Array) {
 	}
 	@cache {
 		mode = 'cached'
+		maximumLifetime = ${request.arguments.collection ? 3600 : null}
+		entryIdentifier {
+			node = ${node}
+			collection = ${request.arguments.collection}
+		}
 		entryTags {
 			1 = ${Neos.Caching.nodeTypeTag('Sfi.Site:Tag')}
+			2 = ${Neos.Caching.nodeTypeTag('Sfi.Site:News')}
 		}
 	}
 }

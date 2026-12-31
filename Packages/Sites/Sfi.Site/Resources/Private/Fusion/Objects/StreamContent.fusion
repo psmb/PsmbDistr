@@ -9,8 +9,16 @@ prototype(Sfi.Site:StreamContent) < prototype(T:Value) {
 	}
 	@cache {
 		mode = 'cached'
+		maximumLifetime = ${(request.arguments.currentPage || request.arguments.collection || request.arguments.place || request.arguments.media || request.arguments.type || request.arguments.dateTill) ? 3600 : null}
 		entryIdentifier {
 			node = ${node}
+			pagination = ${request.arguments.currentPage}
+			ajax = ${request.arguments.ajax}
+			collection = ${request.arguments.collection}
+			place = ${request.arguments.place}
+			media = ${request.arguments.media}
+			type = ${request.arguments.type}
+			dateTill = ${request.arguments.dateTill}
 		}
 		entryTags {
 			1 = ${Neos.Caching.nodeTypeTag('Sfi.Site:News')}

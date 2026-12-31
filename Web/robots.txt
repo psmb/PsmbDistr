@@ -1,3 +1,9 @@
 User-agent: *
 Disallow: /neos/
+Disallow: /*?*dateTill=
+Disallow: /*?*currentPage=
+Disallow: /*?*ajax=
+Disallow: /*?*media=
+Disallow: /*?*place=
+Disallow: /*?*collection=
 Host: psmb.ru
